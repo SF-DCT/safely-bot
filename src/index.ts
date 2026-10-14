@@ -15,6 +15,7 @@ import { schedulePendingThreadsCheck } from "./scheduler/pending-threads.js";
 import { scheduleMgrIdeaExtract } from "./scheduler/mgr-idea-extract.js";
 import { scheduleMirrorBounceCheck } from "./scheduler/mirror-bounce-check.js";
 import { scheduleReviewWatch } from "./scheduler/review-watch.js";
+import { scheduleReviewSmsWatch } from "./scheduler/review-sms-watch.js";
 import { scheduleWorkInbox } from "./scheduler/work-inbox.js";
 import { initDatabase } from "./data-sources/database.js";
 import type { BlockAction, types as SlackTypes } from "@slack/bolt";
@@ -642,6 +643,7 @@ app.view("work_reinstruct_submit", async ({ ack, view }) => {
   scheduleMgrIdeaExtract();
   scheduleMirrorBounceCheck();
   scheduleReviewWatch();
+  scheduleReviewSmsWatch(); // 口コミSMS（GAS）の死活監視
   if (env.DATABASE_URL) scheduleWorkInbox(); // 業務の受付箱（work_items テーブル必須）
   // schedulePendingThreadsCheck(); // 一時停止 2026-04-17 精度改善のため回収
 
@@ -659,6 +661,7 @@ app.view("work_reinstruct_submit", async ({ ack, view }) => {
   console.log("📥 MGR weekly idea extract: Fridays 14:00 JST");
   console.log("🚨 Mirror bounce check: every 30 min (24/7)");
   console.log("💬 TC review watch: every 15 min (24/7)");
+  console.log("📵 Review SMS watch: every 15 min 8:00-21:45 JST");
   console.log("📥 Work inbox: weekdays 9:30 / 14:00 JST (worker = 高橋さんのPC)");
   console.log(`🛰️ Orbit改修依頼フロー (Phase 1): @mamo mention in ${CGS_CHANNEL_ID}`);
   console.log(`🔄 Scenario engine: Orbit (${env.ORBIT_API_BASE}) — operated via tools`);

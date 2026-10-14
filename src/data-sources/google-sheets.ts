@@ -63,6 +63,42 @@ export async function readRange(
   return data.values || [];
 }
 
+export type RawCell = string | number | boolean;
+
+/**
+ * 複数範囲を書式なしの生値で読み取る（values.batchGet）
+ * 日時はシリアル値（シートのタイムゾーン基準の日数）で返る。表示形式に左右されずに時刻まで比較したいとき用
+ */
+export async function readRangesRaw(
+  spreadsheetId: string,
+  ranges: string[],
+): Promise<RawCell[][][]> {
+  const accessToken = await getAccessToken();
+  const params = new URLSearchParams({
+    valueRenderOption: "UNFORMATTED_VALUE",
+    dateTimeRenderOption: "SERIAL_NUMBER",
+  });
+  ranges.forEach((r) => params.append("ranges", r));
+
+  const response = await fetch(
+    `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values:batchGet?${params}`,
+    {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    },
+  );
+
+  const data = await response.json();
+  if (data.error) {
+    throw new Error(
+      `Sheets API batchGet error: ${data.error.message || JSON.stringify(data.error)}`,
+    );
+  }
+
+  return (data.valueRanges || []).map(
+    (vr: { values?: RawCell[][] }) => vr.values || [],
+  );
+}
+
 /**
  * スプレッドシートの範囲に値を書き込む
  * valueInputOption: USER_ENTERED で数式・書式を保持
