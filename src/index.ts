@@ -73,6 +73,14 @@ function pcNote(): string {
 const NOT_ACCEPTING =
   "mamo への質問は、現在は高橋さん本人からのみ受け付けています（回答に高橋さんのPCの Claude Code を使っているため）。";
 
+/**
+ * 通知専用チャンネル。mamo は外部（kk-mtg の /api/book など）からの通知投稿にだけ使い、
+ * メンションされても返答しない（2026-12-01 高橋さん指示：「#kk-sales では通知だけ。他の機能はノイズ」）。
+ */
+const NOTIFY_ONLY_CHANNELS = new Set<string>([
+  "C0BUHM53UP9", // #kk-sales — KK商談予約フォームの通知
+]);
+
 /** 会話を PC の worker に頼む。考え中の表示を先に出し、worker がそれを回答に書き換える */
 async function requestChat(channel: string, text: string, requestTs: string, threadTs?: string) {
   const placeholder = await app.client.chat.postMessage({
@@ -137,6 +145,7 @@ app.message(async ({ message, say }) => {
 
 // App mention handler — 全応答はスレッド内に集約する（チャンネル本体への直接投稿を避ける）
 app.event("app_mention", async ({ event, say }) => {
+  if (event.channel && NOTIFY_ONLY_CHANNELS.has(event.channel)) return; // 通知専用チャンネルでは何もしない
   const text = (event.text || "").replace(/<@[^>]+>/g, "").trim();
   // スレッド内 → そのスレッドへ。スレッド外 → 親メッセージのtsに新スレッド。
   const replyThreadTs = event.thread_ts || event.ts;
